@@ -55,6 +55,15 @@ void rgcn_notify(const char *title, const char *body) {
     sanitize(title, t, sizeof t);
     sanitize(body,  b, sizeof b);
 
+#if defined(__APPLE__) && !defined(_WIN32)
+    /* Resolve our controlling tty before fork() - ttyname() reads the fd's
+     * underlying device, which stays valid even after the child calls
+     * setsid() and drops its controlling terminal. Apple_Terminal's
+     * AppleScript dictionary exposes `tty of <tab>`, letting us raise the
+     * exact window we're running in instead of just the app (see below). */
+    const char *my_tty = ttyname(STDIN_FILENO);
+#endif
+
 #ifdef _WIN32
     char et[512], eb[1024];
     ps_escape(t, et, sizeof et);
@@ -121,7 +130,27 @@ void rgcn_notify(const char *title, const char *body) {
                     break;
                 }
             }
-            if (bundle_id) {
+            /* -activate only raises the app, not a specific window - with
+             * several Terminal windows open it's a no-op if Terminal is
+             * already frontmost. Apple_Terminal's AppleScript dictionary
+             * lets us match `tty of <tab>` to raise our exact window/tab. */
+            if (bundle_id && strcmp(bundle_id, "com.apple.Terminal") == 0 && my_tty) {
+                char cmd[1024];
+                snprintf(cmd, sizeof cmd,
+                    "osascript -e 'tell application \"Terminal\"' "
+                    "-e 'repeat with w in windows' "
+                    "-e 'repeat with tb in tabs of w' "
+                    "-e 'if tty of tb is \"%s\" then' "
+                    "-e 'set selected tab of w to tb' "
+                    "-e 'set index of w to 1' "
+                    "-e 'end if' "
+                    "-e 'end repeat' "
+                    "-e 'end repeat' "
+                    "-e 'activate' "
+                    "-e 'end tell'", my_tty);
+                execlp("terminal-notifier", "terminal-notifier",
+                       "-title", t, "-message", b, "-execute", cmd, (char *)NULL);
+            } else if (bundle_id) {
                 execlp("terminal-notifier", "terminal-notifier",
                        "-title", t, "-message", b, "-activate", bundle_id, (char *)NULL);
             } else {
