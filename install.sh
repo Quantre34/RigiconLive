@@ -95,6 +95,16 @@ if [ "$IN_PATH" = "0" ]; then
     fi
 fi
 
+if [ "$OS" = "Darwin" ] && ! command -v terminal-notifier >/dev/null 2>&1; then
+    if command -v brew >/dev/null 2>&1; then
+        echo "==> terminal-notifier kuruluyor (bildirime tiklayinca dogru terminale donmek icin)..."
+        brew install terminal-notifier || echo "    Uyari: terminal-notifier kurulamadi; bildirimler tiklanabilir olmayacak."
+    else
+        echo "==> Not: terminal-notifier kurulu degil, bildirimler tiklanabilir olmayacak."
+        echo "    Duzeltmek icin: brew install terminal-notifier"
+    fi
+fi
+
 echo ""
 echo "[+] Kuruldu: $DEST_DIR/$BIN_NAME"
 echo ""

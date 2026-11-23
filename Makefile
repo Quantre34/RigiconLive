@@ -59,6 +59,17 @@ install: $(OUT)
 	install -m 755 $(OUT) $(BINDIR)/RigiconLive
 	@echo "Installed: $(BINDIR)/RigiconLive"
 	@echo "Type 'RigiconLive' from a new terminal to run."
+ifeq ($(UNAME_S),Darwin)
+	@command -v terminal-notifier >/dev/null 2>&1 || { \
+		if command -v brew >/dev/null 2>&1; then \
+			echo "Installing terminal-notifier (click-to-focus for notifications)..."; \
+			brew install terminal-notifier || echo "Warning: terminal-notifier install failed; notifications will not be clickable."; \
+		else \
+			echo "Note: terminal-notifier not installed, notifications will not be clickable."; \
+			echo "Fix: brew install terminal-notifier"; \
+		fi; \
+	}
+endif
 
 uninstall:
 	rm -f $(BINDIR)/RigiconLive
