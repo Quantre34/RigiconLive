@@ -43,6 +43,7 @@
   #include <pthread.h>
   #include <sys/time.h>
   #include <unistd.h>
+  #include <arpa/inet.h>
   #define RGCN_THREAD_RET void *
 #endif
 
